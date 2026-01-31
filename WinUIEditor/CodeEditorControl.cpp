@@ -101,6 +101,29 @@ namespace winrt::WinUIEditor::implementation
 		}
 	}
 
+	void CodeEditorControl::Unload()
+	{
+#ifndef WINUI3
+		if (_hasFcu)
+		{
+#endif
+			_actualThemeChangedRevoker.revoke();
+#ifndef WINUI3
+		}
+		else
+		{
+			// Todo: Add fallback
+		}
+#endif
+	}
+
+	CodeEditorControl::~CodeEditorControl()
+	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		Unload();
+	}
+
 	void CodeEditorControl::OnLoaded(IInspectable const &sender, DUX::RoutedEventArgs const &args)
 	{
 #ifndef WINUI3
@@ -130,6 +153,8 @@ namespace winrt::WinUIEditor::implementation
 
 	void CodeEditorControl::OnUnloaded(IInspectable const &sender, DUX::RoutedEventArgs const &args)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
 #ifndef WINUI3
 		_isLoaded = false;
 #endif
@@ -139,18 +164,7 @@ namespace winrt::WinUIEditor::implementation
 			return;
 		}
 
-#ifndef WINUI3
-		if (_hasFcu)
-		{
-#endif
-			_actualThemeChangedRevoker.revoke();
-#ifndef WINUI3
-		}
-		else
-		{
-			// Todo: Add fallback
-		}
-#endif
+		Unload();
 	}
 
 	bool CodeEditorControl::IsLoadedCompat()
@@ -212,6 +226,11 @@ namespace winrt::WinUIEditor::implementation
 
 	void CodeEditorControl::OnActualThemeChanged(IInspectable const &sender, IInspectable const &e)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		if (!_call || !_editor)
+			return;
+
 		UpdateColors(XamlToCodeEditorTheme(ActualTheme()));
 	}
 

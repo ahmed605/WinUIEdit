@@ -10,6 +10,8 @@ namespace winrt::WinUIEditor::implementation
 	struct CodeEditorControl : CodeEditorControlT<CodeEditorControl>, ::WinUIEditor::CodeEditorHandler
 	{
 		CodeEditorControl();
+		~CodeEditorControl();
+
 		int64_t SendMessage(ScintillaMessage const &message, uint64_t wParam, int64_t lParam);
 		WinUIEditor::Editor Editor();
 		void OnApplyTemplate();
@@ -38,6 +40,7 @@ namespace winrt::WinUIEditor::implementation
 		event<Windows::Foundation::EventHandler<DUX::ElementTheme>> _defaultColorsChangedEvent;
 		event<Windows::Foundation::EventHandler<DUX::ElementTheme>> _syntaxHighlightingAppliedEvent;
 		DUD::DispatcherQueue _dispatcherQueue{ nullptr };
+		std::mutex _unloadMutex;
 #ifndef WINUI3
 		bool _hasFcu{ Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(L"Windows.Foundation.UniversalApiContract", 5) }; // Todo: Make static
 		bool _has1803{ Windows::Foundation::Metadata::ApiInformation::IsApiContractPresent(L"Windows.Foundation.UniversalApiContract", 6) }; // Todo: Make static
@@ -52,6 +55,7 @@ namespace winrt::WinUIEditor::implementation
 		void OnActualThemeChanged(Windows::Foundation::IInspectable const &sender, Windows::Foundation::IInspectable const &e);
 		void Editor_DpiChanged(Windows::Foundation::IInspectable const &sender, double value);
 		void Editor_NotifyMessageReceived(Windows::Foundation::IInspectable const &sender, int64_t value);
+		void Unload();
 #ifndef WINUI3
 		DUX::ElementTheme LegacyActualTheme();
 #endif

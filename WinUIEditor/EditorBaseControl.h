@@ -64,6 +64,7 @@ namespace winrt::WinUIEditor::implementation
 		event<Windows::Foundation::EventHandler<double>> _dpiChangedEvent;
 		event<Windows::Foundation::EventHandler<int64_t>> _notifyMessageReceived;
 		DUX::FrameworkElement::SizeChanged_revoker _imageTargetSizeChangedRevoker{};
+		std::mutex _unloadMutex;
 		void ImageTarget_SizeChanged(Windows::Foundation::IInspectable const &sender, DUX::SizeChangedEventArgs const &args);
 		DUX::UIElement::PointerMoved_revoker _imageTargetPointerMovedRevoker{};
 		void ImageTarget_PointerMoved(Windows::Foundation::IInspectable const &sender, DUX::Input::PointerRoutedEventArgs const &e);
@@ -107,6 +108,7 @@ namespace winrt::WinUIEditor::implementation
 		winrt::com_ptr<::IVirtualSurfaceImageSourceNative> _vsisNative;
 		std::shared_ptr<::WinUIEditor::MainWrapper> _wrapper{ nullptr };
 		static LRESULT WndProc(Windows::Foundation::IInspectable const &, UINT msg, WPARAM wParam, LPARAM lParam);
+		void Unload();
 #ifndef WINUI3
 		Windows::Graphics::Display::DisplayInformation::DpiChanged_revoker _dpiChangedRevoker{};
 		void DisplayInformation_DpiChanged(Windows::Graphics::Display::DisplayInformation const &sender, Windows::Foundation::IInspectable const &args);

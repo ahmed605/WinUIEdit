@@ -47,8 +47,28 @@ namespace winrt::WinUIEditor::implementation
 #endif
 	}
 
+	void CallTipControl::Unload()
+	{
+#ifndef WINUI3
+		if (_hasXamlRoot)
+		{
+#endif
+			_xamlRootChangedRevoker.revoke();
+#ifndef WINUI3
+		}
+		else
+		{
+			_dpiChangedRevoker.revoke();
+		}
+#endif
+	}
+
 	CallTipControl::~CallTipControl()
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		Unload();
+
 		if (_vsisNative)
 		{
 			_vsisNative->RegisterForUpdatesNeeded(nullptr);
@@ -86,6 +106,8 @@ namespace winrt::WinUIEditor::implementation
 
 	void CallTipControl::OnUnloaded(IInspectable const &sender, DUX::RoutedEventArgs const &args)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
 #ifndef WINUI3
 		_isLoaded = false;
 #endif
@@ -95,18 +117,7 @@ namespace winrt::WinUIEditor::implementation
 			return;
 		}
 
-#ifndef WINUI3
-		if (_hasXamlRoot)
-		{
-#endif
-			_xamlRootChangedRevoker.revoke();
-#ifndef WINUI3
-		}
-		else
-		{
-			_dpiChangedRevoker.revoke();
-		}
-#endif
+		Unload();
 	}
 
 	bool CallTipControl::IsLoadedCompat()
@@ -139,6 +150,11 @@ namespace winrt::WinUIEditor::implementation
 
 	void CallTipControl::UpdateDpi(float dpiScale)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		if (!_wrapper)
+			return;
+
 		if (_dpiScale != dpiScale)
 		{
 			_wrapper->LogicalDpi(dpiScale * 96);

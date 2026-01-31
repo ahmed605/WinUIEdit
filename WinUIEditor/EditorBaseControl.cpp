@@ -69,8 +69,30 @@ namespace winrt::WinUIEditor::implementation
 #endif
 	}
 
+	void EditorBaseControl::Unload()
+	{
+#ifndef WINUI3
+		if (_hasXamlRoot)
+		{
+#endif
+			_xamlRootChangedRevoker.revoke();
+#ifndef WINUI3
+		}
+		else
+		{
+			_dpiChangedRevoker.revoke();
+		}
+#endif
+
+		_scintilla->StopTimers();
+	}
+
 	EditorBaseControl::~EditorBaseControl()
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		Unload();
+
 		_scintilla->Finalize();
 	}
 
@@ -110,6 +132,8 @@ namespace winrt::WinUIEditor::implementation
 
 	void EditorBaseControl::OnUnloaded(IInspectable const &sender, DUX::RoutedEventArgs const &args)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
 #ifndef WINUI3
 		_isLoaded = false;
 #endif
@@ -119,20 +143,7 @@ namespace winrt::WinUIEditor::implementation
 			return;
 		}
 
-#ifndef WINUI3
-		if (_hasXamlRoot)
-		{
-#endif
-			_xamlRootChangedRevoker.revoke();
-#ifndef WINUI3
-		}
-		else
-		{
-			_dpiChangedRevoker.revoke();
-		}
-#endif
-
-		_scintilla->StopTimers();
+		Unload();
 	}
 
 	bool EditorBaseControl::IsLoadedCompat()
@@ -165,6 +176,11 @@ namespace winrt::WinUIEditor::implementation
 
 	void EditorBaseControl::UpdateDpi(float dpiScale)
 	{
+		std::lock_guard<std::mutex> lock(_unloadMutex);
+
+		if (!_scintilla || !_wrapper)
+			return;
+
 		if (_dpiScale != dpiScale)
 		{
 			_wrapper->LogicalDpi(dpiScale * 96);
